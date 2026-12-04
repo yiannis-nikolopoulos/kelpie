@@ -312,6 +312,8 @@ func (b *Binder) Unbind(s core.Subject, workspace string) { b.state.DeleteBindin
 func (b *Binder) Watch(s core.Subject, id string) string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	// Several watching children: the first by workspace ID, the order
+	// childrenWatching keeps, so the same request lands on the same pane.
 	if children := b.childrenWatching(s, id); len(children) > 0 {
 		slog.Info("watch stays with the pane", "subject", s, "workspace", id, "pane", children[0])
 		id = children[0]
@@ -373,8 +375,9 @@ func (b *Binder) unwatchTarget(s core.Subject, id string) (string, error) {
 	return "", fmt.Errorf("panes %s watch %s; end one with --workspace", strings.Join(children, ", "), s)
 }
 
-// childrenWatching are the listed children of workspace id that watch s.
-// Called with b.mu held.
+// childrenWatching are the listed children of workspace id that watch s,
+// sorted by workspace ID: the order state.Bindings returns them in. Called
+// with b.mu held.
 func (b *Binder) childrenWatching(s core.Subject, id string) []string {
 	var out []string
 	for _, bd := range b.state.Bindings(s) {

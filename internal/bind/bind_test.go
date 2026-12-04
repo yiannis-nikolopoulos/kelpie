@@ -346,6 +346,24 @@ func TestWatchKeepsParentOrChildren(t *testing.T) {
 	}
 }
 
+// With several panes watching, a watch from the worktree names the first by
+// workspace ID, whatever order the panes watched in, and binds nothing new.
+func TestWatchFromParentWithSeveralChildren(t *testing.T) {
+	const paneC = "orca:pane:t3:leaf@r::/src"
+	for range 20 {
+		b := paneBinder(paneA, paneB, paneC)
+		for _, p := range []string{paneC, paneB} {
+			b.Bind(core.Binding{Subject: "rel:acme", Workspace: p, Via: "explicit", Since: time.Now()})
+		}
+		if got := b.Watch("rel:acme", paneWT); got != paneB {
+			t.Fatalf("Watch from the worktree named %s; want %s", got, paneB)
+		}
+		if got := workspacesOf(b, "rel:acme"); !slices.Equal(got, []string{paneB, paneC}) {
+			t.Fatalf("watches are on %v; want the two panes unchanged", got)
+		}
+	}
+}
+
 func TestUnwatchFromPaneEndsWorktreeBinding(t *testing.T) {
 	b := paneBinder(paneA)
 	b.Bind(core.Binding{Subject: "rel:acme", Workspace: paneWT, Via: "explicit", Since: time.Now()})
